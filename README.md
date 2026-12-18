@@ -1,3 +1,3 @@
 <p align="center">
-  <img src="elusive.gif" alt="elusive" width="1200">
+  <img src="elusive.gif" alt="elusive" width="1040">
 </p>
