@@ -298,8 +298,8 @@
     '  <p>начинающий разработчик</p>',
     '</section>'
   ].join("\n")
-  const TYPE = 48
-  const HOLD = 2200
+  const TYPE = 28
+  const HOLD = 200
   const LOOP = snippet.length * TYPE + HOLD
 
   function paintCode(ms) {
@@ -312,8 +312,8 @@
   const canvas = document.getElementById("scene")
   const ctx = canvas.getContext("2d")
   const rings = [
-    { r: 1.12, tilt: 0.34, speed: -0.22, axis: 0.15 },
-    { r: 1.28, tilt: 0.92, speed: 0.14, axis: 0.9 }
+    { r: 1.12, tilt: 0.34, speed: -0.5, axis: 0.15 },
+    { r: 1.28, tilt: 0.92, speed: 0.3, axis: 0.9 }
   ]
   const gemVerts = [
     [0, 1.45, 0],
@@ -469,7 +469,7 @@
     const draw = []
     rings.forEach(function (ring) {
       const n = 160
-      const rot = ring.axis + elapsed * 0.00055 * ring.speed
+      const rot = ring.axis + elapsed * 0.001 * ring.speed
       const pts = []
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2
@@ -486,7 +486,7 @@
       for (let i = 0; i < n; i++) {
         const p = pts[i]
         const q = pts[(i + 1) % n]
-        const along = (i / n + elapsed * 0.00022 * ring.speed) % 1
+        const along = (i / n + elapsed * 0.00045 * ring.speed) % 1
         draw.push({ z: (p.z + q.z) / 2, p: p, q: q, along: along < 0 ? along + 1 : along })
       }
     })
