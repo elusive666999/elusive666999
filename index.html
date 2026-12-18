@@ -343,7 +343,10 @@
   window.addEventListener("resize", resize)
 
   const seek = Number(new URLSearchParams(location.search).get("at") || 0)
-  const t0 = performance.now() - (isFinite(seek) ? seek : 0)
+  let t0 = performance.now() - (isFinite(seek) ? seek : 0)
+  window.__seekAnim = function (ms) {
+    t0 = performance.now() - (isFinite(ms) ? ms : 0)
+  }
 
   function rotX(p, a) {
     const c = Math.cos(a), s = Math.sin(a)
