@@ -298,8 +298,8 @@
     '  <p>начинающий разработчик</p>',
     '</section>'
   ].join("\n")
-  const TYPE = 58
-  const HOLD = 2600
+  const TYPE = 48
+  const HOLD = 2200
   const LOOP = snippet.length * TYPE + HOLD
 
   function paintCode(ms) {
@@ -468,7 +468,7 @@
     const ringScale = Math.min(w, h) * 0.42
     const draw = []
     rings.forEach(function (ring) {
-      const n = 100
+      const n = 160
       const rot = ring.axis + elapsed * 0.00055 * ring.speed
       const pts = []
       for (let i = 0; i < n; i++) {
@@ -493,10 +493,10 @@
     draw.sort(function (a, b) { return b.z - a.z })
     draw.forEach(function (seg) {
       const near = Math.max(0, Math.min(1, (1.2 - seg.z) / 2.4))
-      const flash = Math.pow(Math.max(0, Math.cos(seg.along * Math.PI * 2)), 6)
-      ctx.strokeStyle = flash > 0.2 ? "#ffffff" : (near > 0.55 ? "#d6e7ff" : "#3d82ff")
-      ctx.globalAlpha = 0.28 + near * 0.5 + flash * 0.45
-      ctx.lineWidth = (1 + near + flash * 1.4) * dpr
+      const flash = Math.pow(Math.max(0, Math.cos(seg.along * Math.PI * 2)), 3)
+      ctx.strokeStyle = flash > 0.12 ? "#ffffff" : (near > 0.55 ? "#d6e7ff" : "#3d82ff")
+      ctx.globalAlpha = 0.32 + near * 0.48 + flash * 0.4
+      ctx.lineWidth = (1.1 + near * 0.9 + flash * 1.1) * dpr
       ctx.beginPath()
       ctx.moveTo(seg.p.x, seg.p.y)
       ctx.lineTo(seg.q.x, seg.q.y)
