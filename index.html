@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>elusive</title>
+<style>
+  @font-face {
+    font-family: "Pixel";
+    src: url("pixelify.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    --canvas: #000000;
+    --stage: #07090d;
+    --line: #1c2836;
+    --ink: #f4f7fb;
+    --muted: #8ea0b5;
+    --blue: #3d82ff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  html {
+    background:
+      radial-gradient(920px 540px at 14% 0%, rgba(61, 130, 255, 0.55), transparent 62%),
+      radial-gradient(760px 520px at 92% 100%, rgba(24, 86, 255, 0.48), transparent 64%),
+      radial-gradient(480px 320px at 68% 18%, rgba(214, 231, 255, 0.18), transparent 70%),
+      #05070f;
+  }
+  body {
+    background: rgba(8, 14, 28, 0.18);
+    color: var(--ink);
+    font-family: Pixel, "Pixelify Sans", monospace;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: unset;
+    font-smooth: never;
+    text-rendering: optimizeSpeed;
+    display: grid;
+    place-items: center;
+    min-height: 100%;
+    -webkit-backdrop-filter: blur(28px) saturate(1.8);
+    backdrop-filter: blur(28px) saturate(1.8);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background: linear-gradient(118deg, rgba(255, 255, 255, 0.16), transparent 34%, transparent 62%, rgba(61, 130, 255, 0.12));
+  }
+  .stage { position: relative; z-index: 1; width: min(1080px, calc(100vw - 48px)); }
+
+  .window {
+    background: rgba(12, 18, 32, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+      inset 0 -14px 28px -14px rgba(255, 255, 255, 0.14),
+      0 24px 60px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+  .glass[data-glass] {
+    -webkit-backdrop-filter: var(--flt) blur(22px) saturate(1.8);
+    backdrop-filter: var(--flt) blur(22px) saturate(1.8);
+  }
+
+  .bar {
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--blue);
+    font-size: 22px;
+    letter-spacing: 0.16em;
+  }
+  .bar b { color: #ffffff; font-weight: 400; }
+  .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--blue);
+    box-shadow: 8px 0 0 #163056, 16px 0 0 #163056;
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 8px;
+    padding: 28px 32px 24px 36px;
+    align-items: center;
+  }
+
+  h1 {
+    margin: 8px 0 0;
+    font-size: 78px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+  }
+
+  .sub {
+    margin: 20px 0 0;
+    color: var(--muted);
+    font-size: 26px;
+    line-height: 1.4;
+    letter-spacing: 0.03em;
+  }
+
+  .viz { height: 480px; }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  .code {
+    margin: 26px 0 4px;
+    min-height: 120px;
+    padding: 0;
+    color: #9ec0ff;
+    font-family: Pixel, monospace;
+    font-size: 15px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+  }
+  .caret {
+    display: inline-block;
+    width: 9px;
+    height: 13px;
+    background: var(--blue);
+    transform: translateY(1px);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink {
+    0%, 45% { opacity: 1; }
+    46%, 100% { opacity: 0; }
+  }
+
+  body.export { width: 1200px; height: 860px; overflow: hidden; }
+  body.export .stage { width: 1040px; }
+
+  @media (max-width: 800px) {
+    .main { grid-template-columns: 1fr; }
+    .viz { height: 260px; }
+    h1 { font-size: 44px; }
+  }
+</style>
+</head>
+<body class="glass">
+  <div class="stage">
+    <div class="window glass">
+      <div class="bar">
+        <b>PROFILE</b>
+      </div>
+      <div class="main">
+        <div>
+          <h1>elusive</h1>
+          <p class="sub">elusive666999</p>
+          <pre class="code" id="code"></pre>
+        </div>
+        <div class="viz">
+          <canvas id="scene"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+<script>
+(function () {
+  function roundedRectSDF(x, y, hw, hh, r) {
+    const qx = Math.abs(x) - hw + r
+    const qy = Math.abs(y) - hh + r
+    return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r
+  }
+  function smoothStep(a, b, t) {
+    const c = Math.max(0, Math.min(1, (t - a) / (b - a)))
+    return c * c * (3 - 2 * c)
+  }
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+  svg.setAttribute("aria-hidden", "true")
+  svg.setAttribute("style", "position:absolute;width:0;height:0")
+  document.body.appendChild(svg)
+  let seq = 0
+  document.querySelectorAll(".glass").forEach(function (el) {
+    const id = "lg" + (++seq)
+    const filter = document.createElementNS("http://www.w3.org/2000/svg", "filter")
+    filter.setAttribute("id", id)
+    filter.setAttribute("filterUnits", "userSpaceOnUse")
+    filter.setAttribute("color-interpolation-filters", "sRGB")
+    const feImage = document.createElementNS("http://www.w3.org/2000/svg", "feImage")
+    const feDisp = document.createElementNS("http://www.w3.org/2000/svg", "feDisplacementMap")
+    feDisp.setAttribute("in", "SourceGraphic")
+    feDisp.setAttribute("in2", id + "map")
+    feDisp.setAttribute("xChannelSelector", "R")
+    feDisp.setAttribute("yChannelSelector", "G")
+    feImage.setAttribute("id", id + "map")
+    filter.appendChild(feImage)
+    filter.appendChild(feDisp)
+    svg.appendChild(filter)
+    const map = document.createElement("canvas")
+    const mctx = map.getContext("2d")
+    function build() {
+      const rect = el.getBoundingClientRect()
+      const W = Math.max(1, Math.round(rect.width))
+      const H = Math.max(1, Math.round(rect.height))
+      if (W * H > 1600000) return
+      let R = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0
+      R = Math.min(R, Math.min(W, H) / 2)
+      map.width = W
+      map.height = H
+      filter.setAttribute("x", "0")
+      filter.setAttribute("y", "0")
+      filter.setAttribute("width", String(W))
+      filter.setAttribute("height", String(H))
+      feImage.setAttribute("width", String(W))
+      feImage.setAttribute("height", String(H))
+      const reach = Math.min(W, H) * 0.42
+      const strength = 0.22
+      const data = new Uint8ClampedArray(W * H * 4)
+      const raw = []
+      let maxScale = 0
+      for (let i = 0; i < data.length; i += 4) {
+        const x = (i / 4) % W
+        const y = Math.floor(i / 4 / W)
+        const px = x - W / 2
+        const py = y - H / 2
+        const depth = -roundedRectSDF(px, py, W / 2, H / 2, R)
+        const f = 1 - strength + strength * smoothStep(0, reach, depth)
+        const dx = px * f + W / 2 - x
+        const dy = py * f + H / 2 - y
+        maxScale = Math.max(maxScale, Math.abs(dx), Math.abs(dy))
+        raw.push(dx, dy)
+      }
+      maxScale = Math.max(maxScale * 0.5, 0.001)
+      let k = 0
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = (raw[k++] / maxScale + 0.5) * 255
+        data[i + 1] = (raw[k++] / maxScale + 0.5) * 255
+        data[i + 2] = 0
+        data[i + 3] = 255
+      }
+      mctx.putImageData(new ImageData(data, W, H), 0, 0)
+      feImage.setAttribute("href", map.toDataURL())
+      feDisp.setAttribute("scale", String(maxScale))
+    }
+    el.style.setProperty("--flt", "url(#" + id + ")")
+    build()
+    el.setAttribute("data-glass", "1")
+    window.addEventListener("resize", build)
+  })
+})()
+</script>
+<script>
+(function () {
+  if (location.search.indexOf("export") !== -1) document.body.classList.add("export")
+  window.dispatchEvent(new Event("resize"))
+
+  const codeEl = document.getElementById("code")
+  const snippet = [
+    '<section class="who">',
+    '  <p>имя: Миша</p>',
+    '  <p>возраст: 18</p>',
+    '  <p>начинающий разработчик</p>',
+    '</section>'
+  ].join("\n")
+  const TYPE = 28
+  const HOLD = 1400
+  const LOOP = snippet.length * TYPE + HOLD
+
+  function paintCode(ms) {
+    const t = ms % LOOP
+    const n = Math.min(snippet.length, Math.floor(t / TYPE))
+    const shown = snippet.slice(0, n)
+    codeEl.innerHTML = shown.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '<i class="caret"></i>'
+  }
+
+  const canvas = document.getElementById("scene")
+  const ctx = canvas.getContext("2d")
+  const rings = [
+    { r: 1.12, tilt: 0.34, speed: -0.5, axis: 0.15 },
+    { r: 1.28, tilt: 0.92, speed: 0.3, axis: 0.9 }
+  ]
+  const gemVerts = [
+    [0, 1.45, 0],
+    [0, -1.45, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [0, 0, -1]
+  ]
+  const gemFaces = [
+    [0, 2, 3],
+    [0, 3, 4],
+    [0, 4, 5],
+    [0, 5, 2],
+    [1, 3, 2],
+    [1, 4, 3],
+    [1, 5, 4],
+    [1, 2, 5]
+  ]
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect()
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr))
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr))
+  }
+  resize()
+  window.addEventListener("resize", resize)
+
+  const seek = Number(new URLSearchParams(location.search).get("at") || 0)
+  const t0 = performance.now() - (isFinite(seek) ? seek : 0)
+
+  function rotX(p, a) {
+    const c = Math.cos(a), s = Math.sin(a)
+    return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]
+  }
+  function rotY(p, a) {
+    const c = Math.cos(a), s = Math.sin(a)
+    return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]
+  }
+
+  function frame(now) {
+    const elapsed = now - t0
+    paintCode(elapsed)
+    const box = canvas.parentElement.getBoundingClientRect()
+    const dpr = canvas.width / Math.max(1, box.width)
+    const w = canvas.width
+    const h = canvas.height
+    ctx.clearRect(0, 0, w, h)
+    const step = 28 * dpr
+    ctx.beginPath()
+    ctx.strokeStyle = "rgba(61, 130, 255, 0.34)"
+    ctx.lineWidth = dpr
+    for (let x = (w * 0.5) % step; x <= w; x += step) {
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x, h)
+    }
+    for (let y = (h * 0.5) % step; y <= h; y += step) {
+      ctx.moveTo(0, y)
+      ctx.lineTo(w, y)
+    }
+    ctx.stroke()
+    ctx.globalCompositeOperation = "destination-in"
+    const fade = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.12, w * 0.5, h * 0.5, Math.min(w, h) * 0.52)
+    fade.addColorStop(0, "rgba(0,0,0,1)")
+    fade.addColorStop(1, "rgba(0,0,0,0)")
+    ctx.fillStyle = fade
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalCompositeOperation = "source-over"
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(10 * dpr, 10 * dpr, w - 20 * dpr, h - 20 * dpr)
+    ctx.clip()
+
+    const cx = w * 0.5
+    const cy = h * 0.5
+    const scale = Math.min(w, h) * 0.2
+    const spin = 0
+    const pitch = 0.28
+    const cp = Math.cos(pitch)
+    const sp = Math.sin(pitch)
+    const light = [-0.45, 0.7, 0.55]
+    const llen = Math.hypot(light[0], light[1], light[2])
+
+    function project(p) {
+      const turned = rotY(p, spin)
+      const y = turned[1] * cp - turned[2] * sp
+      const z = turned[1] * sp + turned[2] * cp
+      const persp = 9 / (9 + z)
+      return { x: cx + turned[0] * scale * persp, y: cy - y * scale * persp, z: z, v: { x: turned[0], y: y, z: z } }
+    }
+
+    const pv = gemVerts.map(project)
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    let maxY = -Infinity
+    pv.forEach(function (p) {
+      minX = Math.min(minX, p.x)
+      maxX = Math.max(maxX, p.x)
+      minY = Math.min(minY, p.y)
+      maxY = Math.max(maxY, p.y)
+    })
+    const shiftX = cx - (minX + maxX) / 2
+    const shiftY = cy - (minY + maxY) / 2
+    pv.forEach(function (p) {
+      p.x += shiftX
+      p.y += shiftY
+    })
+    const pieces = []
+    gemFaces.forEach(function (idx) {
+      const pts = idx.map(function (i) { return pv[i] })
+      const a = pts[0].v
+      const b = pts[1].v
+      const c = pts[2].v
+      let nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y)
+      let ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)
+      let nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+      if (nz > 0) return
+      const nlen = Math.hypot(nx, ny, nz) || 1
+      nx /= nlen
+      ny /= nlen
+      nz /= nlen
+      const lambert = Math.max(0, (nx * light[0] + ny * light[1] + nz * light[2]) / llen)
+      const z = (pts[0].z + pts[1].z + pts[2].z) / 3
+      pieces.push({ z: z, paint: function () {
+        const midX = (pts[1].x + pts[2].x) / 2
+        const midY = (pts[1].y + pts[2].y) / 2
+        const gloss = ctx.createLinearGradient(pts[0].x, pts[0].y, midX, midY)
+        gloss.addColorStop(0, "rgba(255,255,255," + (0.78 + lambert * 0.2) + ")")
+        gloss.addColorStop(0.16, "rgba(140,186,255," + (0.7 + lambert * 0.22) + ")")
+        gloss.addColorStop(1, "rgba(36,78,170," + (0.62 + lambert * 0.28) + ")")
+        ctx.beginPath()
+        ctx.moveTo(pts[0].x, pts[0].y)
+        ctx.lineTo(pts[1].x, pts[1].y)
+        ctx.lineTo(pts[2].x, pts[2].y)
+        ctx.closePath()
+        ctx.fillStyle = gloss
+        ctx.fill()
+        ctx.save()
+        ctx.clip()
+        ctx.lineJoin = "round"
+        ctx.lineCap = "round"
+        ctx.strokeStyle = "rgba(255,255,255," + (0.55 + lambert * 0.4) + ")"
+        ctx.lineWidth = (1.4 + lambert) * dpr
+        ctx.stroke()
+        ctx.restore()
+      }})
+    })
+    pieces.sort(function (a, b) { return b.z - a.z })
+    pieces.forEach(function (piece) { piece.paint() })
+
+    const ringScale = Math.min(w, h) * 0.42
+    const draw = []
+    rings.forEach(function (ring) {
+      const n = 100
+      const rot = ring.axis + elapsed * 0.001 * ring.speed
+      const pts = []
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2
+        let p = [Math.cos(a) * ring.r, 0, Math.sin(a) * ring.r]
+        p = rotX(p, ring.tilt)
+        p = rotY(p, rot)
+        const persp = 9 / (9 + p[2])
+        pts.push({
+          x: cx + p[0] * scale * persp + shiftX,
+          y: cy - p[1] * scale * persp + shiftY,
+          z: p[2]
+        })
+      }
+      for (let i = 0; i < n; i++) {
+        const p = pts[i]
+        const q = pts[(i + 1) % n]
+        const along = (i / n + elapsed * 0.00045 * ring.speed) % 1
+        draw.push({ z: (p.z + q.z) / 2, p: p, q: q, along: along < 0 ? along + 1 : along })
+      }
+    })
+    draw.sort(function (a, b) { return b.z - a.z })
+    draw.forEach(function (seg) {
+      const near = Math.max(0, Math.min(1, (1.2 - seg.z) / 2.4))
+      const flash = Math.pow(Math.max(0, Math.cos(seg.along * Math.PI * 2)), 6)
+      ctx.strokeStyle = flash > 0.2 ? "#ffffff" : (near > 0.55 ? "#d6e7ff" : "#3d82ff")
+      ctx.globalAlpha = 0.28 + near * 0.5 + flash * 0.45
+      ctx.lineWidth = (1 + near + flash * 1.4) * dpr
+      ctx.beginPath()
+      ctx.moveTo(seg.p.x, seg.p.y)
+      ctx.lineTo(seg.q.x, seg.q.y)
+      ctx.stroke()
+    })
+    ctx.globalAlpha = 1
+    ctx.restore()
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+})()
+</script>
+</body>
+</html>
