@@ -1,3 +1,3 @@
 <p align="center">
-  <img src="elusive.svg" alt="elusive" width="100%">
+  <img src="elusive-orbit.svg" alt="elusive" width="100%">
 </p>
