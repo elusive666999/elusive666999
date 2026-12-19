@@ -1,3 +1,3 @@
 <p align="center">
-  <img src="elusive-lattice.webp" alt="elusive" width="100%">
+  <img src="elusive-ground.webp" alt="elusive" width="100%">
 </p>
